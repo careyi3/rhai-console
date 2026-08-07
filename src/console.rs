@@ -1,7 +1,7 @@
 use rhai::Module;
 
 use crate::engine::{self, ModuleBuilder};
-use crate::{cli, ColorChoice, Result};
+use crate::{cli, ColorChoice, LogSink, Result};
 
 /// Builder for an embedded Rhai console.
 ///
@@ -15,6 +15,7 @@ where
     builders: Vec<(&'static str, ModuleBuilder<S>)>,
     intro: Option<String>,
     color: ColorChoice,
+    logs: Option<LogSink>,
 }
 
 impl<S> Console<S>
@@ -28,6 +29,7 @@ where
             builders: Vec::new(),
             intro: None,
             color: ColorChoice::default(),
+            logs: None,
         }
     }
 
@@ -53,6 +55,16 @@ where
         self
     }
 
+    /// Render your application's logs in the console.
+    ///
+    /// Pass the same [`LogSink`] you gave your logging setup as a writer. The console renders
+    /// whatever your subscriber formats, printing above the prompt so log lines never disturb
+    /// what you are typing, and enables the `:log` directive. See [`crate::log`].
+    pub fn logs(mut self, sink: LogSink) -> Self {
+        self.logs = Some(sink);
+        self
+    }
+
     /// Dispatch on `std::env::args()`: no arguments starts the REPL, otherwise the first
     /// argument is run as a script path and the rest are passed to it as `args`.
     pub fn run(self) -> Result<()> {
@@ -70,6 +82,7 @@ where
             &help,
             &completions,
             self.color,
+            self.logs.as_ref(),
             args,
         )
     }

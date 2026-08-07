@@ -17,13 +17,19 @@ pub(crate) const HELP: Directive = Directive {
     description: "show available commands",
 };
 
+pub(crate) const LOG: Directive = Directive {
+    name: "log",
+    aliases: &["logs"],
+    description: "show log status; `:log on|off` or `:log <level>`",
+};
+
 pub(crate) const QUIT: Directive = Directive {
     name: "quit",
     aliases: &["q", "exit"],
     description: "exit (or Ctrl-D)",
 };
 
-pub(crate) const ALL: &[Directive] = &[HELP, QUIT];
+pub(crate) const ALL: &[Directive] = &[HELP, LOG, QUIT];
 
 #[cfg(test)]
 mod tests {
@@ -52,8 +58,9 @@ mod tests {
 
     #[test]
     fn all_lists_each_directive_once() {
-        assert_eq!(ALL.len(), 2);
+        assert_eq!(ALL.len(), 3);
         assert!(ALL.iter().any(|d| d.name == "help"));
+        assert!(ALL.iter().any(|d| d.name == "log"));
         assert!(ALL.iter().any(|d| d.name == "quit"));
     }
 }

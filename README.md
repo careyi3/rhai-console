@@ -18,6 +18,7 @@ You can find the [crates.io listing here](https://crates.io/crates/rhai-console)
 - Tab completion for module namespaces, registered functions (with signatures), and in-scope variables
 - Run `.rhai` scripts from disk with positional args injected as an `args` array
 - Back traces pointing into the source for runtime error
+- Renders your application's logs in the console, above the prompt, using your own logging setup and format
 - Colored output that auto-detects the terminal and honors `NO_COLOR`
 - Available-modules listing generated automatically from your registrations
 - Simple function registration using the `reg!` macro that wraps each call with position capture, error mapping, and serde result conversion
@@ -90,12 +91,52 @@ The script sees `args[0] == "ANV-001"` and `args[1] == "5"`.
 
 By convention, commit `.rhai` files to a `scripts/` dir in your repo. They will have access to the same modules as the REPL.
 
+## Logs
+
+You keep your own logging setup, format, and filtering; rhai-console only renders the lines. `LogSink` is a plain `std::io::Write` handle. Point your subscriber at it and give the same sink to the console:
+
+```rust
+let sink = LogSink::new();
+
+tracing_subscriber::fmt()
+    .with_writer({
+        let sink = sink.clone();
+        move || sink.clone()
+    })
+    .init();
+
+Console::new(services)
+    .logs(sink)
+    .run()?;
+```
+
+This adds no dependency to rhai-console, so anything that writes to an `io::Write` works the same way. In the REPL, lines print above the prompt, so logs arriving mid-command never disturb what you are typing; during script runs they go to stderr.
+
+| Command        | What it does                                                        |
+| -------------- | ------------------------------------------------------------------- |
+| `:log`         | show whether logs are rendering, and at what level                   |
+| `:log off`     | mute this console only, `:log on` resumes; other layers are unaffected |
+| `:log <level>` | ask the application to switch level, e.g. `:log debug`               |
+
+Filtering belongs to your application, so `:log <level>` is forwarded to a callback you supply, usually driving a [`reload::Handle`](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/reload/). Return `Err` to reject a level; without a hook, `:log on|off` still work.
+
+```rust
+let (filter, handle) = reload::Layer::new(LevelFilter::INFO);
+
+let sink = LogSink::new().on_level(move |level| {
+    let parsed: LevelFilter = level.parse().map_err(|_| format!("unknown level: {level}"))?;
+    handle.reload(parsed).map_err(|e| format!("could not apply level: {e}"))
+});
+```
+
+Note that `rustyline` logs its own internals through the `log` crate, so if you bridge `log` into `tracing`, `:log debug` will include its chatter. Filter it out by target, as [`examples/demo.rs`](examples/demo.rs) does.
+
 ## Color
 
 Output (prompt, result values, errors, and tracebacks) is colored by default, with sensible auto-detection:
 
 - color is enabled only when the relevant stream is a terminal, so piping or redirecting produces clean, plain text;
-- the [`NO_COLOR`](https://no-color.org/) standard is honored — set `NO_COLOR=1` to disable color, or `CLICOLOR_FORCE=1` to force it on for a non-terminal.
+- the [`NO_COLOR`](https://no-color.org/) standard is honored: set `NO_COLOR=1` to disable color, or `CLICOLOR_FORCE=1` to force it on for a non-terminal.
 
 The embedding application can override this explicitly, which takes precedence over the environment. Wire it up to your own flags or config:
 
@@ -128,7 +169,7 @@ You don't need `just` installed; every recipe is a thin wrapper over a `cargo` c
 
 ### Trying it out locally
 
-A runnable example lives in [`examples/demo.rs`](examples/demo.rs): a tiny app exposing a handful of trivial functions across a few modules. It's the quickest way to play with the REPL, history, and tab completion:
+A runnable example lives in [`examples/demo.rs`](examples/demo.rs): a tiny app exposing a handful of trivial functions across a few modules, with `tracing` wired up the way a real consumer would. It's the quickest way to play with the REPL, history, tab completion, and log rendering. Try `app::ping()`, then `:log off`, `:log on`, and `:log debug`:
 
 ```bash
 $ just demo
@@ -136,4 +177,4 @@ $ just demo
 $ cargo run --example demo
 ```
 
-Examples are dev-only — they are never compiled into the published crate or into downstream consumers' builds.
+Examples are dev-only: they are never compiled into the published crate or into downstream consumers' builds.

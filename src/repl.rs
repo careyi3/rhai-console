@@ -7,11 +7,11 @@ use rustyline::highlight::Highlighter;
 use rustyline::{ColorMode, CompletionType, Config, Context, Editor, Helper, Hinter, Validator};
 
 use crate::color::{ColorChoice, Stream, Style};
-use crate::directives::{self, HELP, QUIT};
+use crate::directives::{self, HELP, LOG, QUIT};
 use crate::engine::Completions;
 use crate::print;
 use crate::trace;
-use crate::{Error, Result};
+use crate::{Error, LogSink, Result};
 
 #[derive(Helper, Hinter, Validator)]
 struct ReplHelper {
@@ -176,6 +176,7 @@ pub(crate) fn run(
     help: &str,
     completions: &Completions,
     color: ColorChoice,
+    logs: Option<&LogSink>,
 ) -> Result<()> {
     let out_style = color.style_for(Stream::Stdout);
     let err_style = color.style_for(Stream::Stderr);
@@ -216,6 +217,13 @@ pub(crate) fn run(
     let mut rl: Editor<ReplHelper, _> =
         Editor::with_config(config).map_err(|e| Error::Readline(e.to_string()))?;
     rl.set_helper(Some(helper));
+
+    if let Some(sink) = logs {
+        if let Ok(printer) = rl.create_external_printer() {
+            sink.attach(Box::new(printer));
+        }
+    }
+
     let mut scope = rhai::Scope::new();
     let mut buffer = String::new();
 
@@ -233,7 +241,7 @@ pub(crate) fn run(
                         continue;
                     }
                     if let Some(rest) = trimmed.strip_prefix(':') {
-                        handle_directive(rest, help);
+                        handle_directive(rest, help, logs, out_style, err_style);
                         continue;
                     }
                 }
@@ -265,9 +273,16 @@ pub(crate) fn run(
                 break;
             }
             Err(e) => {
+                if let Some(sink) = logs {
+                    sink.detach();
+                }
                 return Err(Error::Readline(e.to_string()));
             }
         }
+    }
+
+    if let Some(sink) = logs {
+        sink.detach();
     }
     Ok(())
 }
@@ -279,14 +294,44 @@ fn is_incomplete(e: &EvalAltResult) -> bool {
     )
 }
 
-fn handle_directive(s: &str, help: &str) {
+fn handle_directive(
+    s: &str,
+    help: &str,
+    logs: Option<&LogSink>,
+    out_style: Style,
+    err_style: Style,
+) {
     let trimmed = s.trim();
-    if HELP.matches(trimmed) {
+    let (name, arg) = split_directive(trimmed);
+
+    if HELP.matches(name) {
         println!("{help}");
-    } else if QUIT.matches(trimmed) {
+    } else if LOG.matches(name) {
+        match logs {
+            Some(sink) => match sink.directive(arg) {
+                Ok(msg) => println!("{}", out_style.dim(&msg)),
+                Err(msg) => eprintln!("{}: {msg}", err_style.error("error")),
+            },
+            None => eprintln!(
+                "{}: this console has no log sink (see Console::logs)",
+                err_style.error("error")
+            ),
+        }
+    } else if QUIT.matches(name) {
+        if let Some(sink) = logs {
+            sink.detach();
+        }
         std::process::exit(0);
     } else {
-        eprintln!("unknown directive: :{trimmed}  (try :{})", HELP.name);
+        eprintln!("unknown directive: :{name}  (try :{})", HELP.name);
+    }
+}
+
+/// Split `log debug` into its directive name and argument.
+fn split_directive(input: &str) -> (&str, &str) {
+    match input.split_once(char::is_whitespace) {
+        Some((name, arg)) => (name, arg.trim()),
+        None => (input, ""),
     }
 }
 

@@ -26,6 +26,8 @@ mod console;
 mod directives;
 mod engine;
 mod error;
+/// Rendering of application logs inside the console.
+pub mod log;
 mod macros;
 /// Formatting of REPL and script result values.
 pub mod print;
@@ -37,6 +39,7 @@ pub mod trace;
 pub use color::ColorChoice;
 pub use console::Console;
 pub use error::{Error, Result};
+pub use log::LogSink;
 pub use macros::{runtime_err, wrap_result};
 
 /// Re-export of the `rhai` crate this was built against, so consumers can match versions.

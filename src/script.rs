@@ -5,9 +5,15 @@ use rhai::Engine;
 use crate::color::{ColorChoice, Stream};
 use crate::print;
 use crate::trace;
-use crate::{Error, Result};
+use crate::{Error, LogSink, Result};
 
-pub(crate) fn run(engine: &Engine, path: &Path, args: &[String], color: ColorChoice) -> Result<()> {
+pub(crate) fn run(
+    engine: &Engine,
+    path: &Path,
+    args: &[String],
+    color: ColorChoice,
+    logs: Option<&LogSink>,
+) -> Result<()> {
     let out_style = color.style_for(Stream::Stdout);
     let err_style = color.style_for(Stream::Stderr);
 
@@ -31,7 +37,13 @@ pub(crate) fn run(engine: &Engine, path: &Path, args: &[String], color: ColorCho
         .collect();
     scope.push_constant("args", args_array);
 
-    match engine.eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast) {
+    let result = engine.eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast);
+
+    if let Some(sink) = logs {
+        sink.detach();
+    }
+
+    match result {
         Ok(value) => {
             print::pretty_styled(&value, out_style);
             Ok(())

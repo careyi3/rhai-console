@@ -3,7 +3,7 @@ use std::path::Path;
 use rhai::Engine;
 
 use crate::engine::Completions;
-use crate::{repl, script, ColorChoice, Result};
+use crate::{repl, script, ColorChoice, LogSink, Result};
 
 pub(crate) fn dispatch(
     engine: &Engine,
@@ -11,6 +11,7 @@ pub(crate) fn dispatch(
     help: &str,
     completions: &Completions,
     color: ColorChoice,
+    logs: Option<&LogSink>,
     args: Vec<String>,
 ) -> Result<()> {
     if matches!(args.first().map(String::as_str), Some("-h" | "--help")) {
@@ -19,8 +20,8 @@ pub(crate) fn dispatch(
     }
 
     match args.split_first() {
-        None => repl::run(engine, intro, help, completions, color),
-        Some((path, script_args)) => script::run(engine, Path::new(path), script_args, color),
+        None => repl::run(engine, intro, help, completions, color, logs),
+        Some((path, script_args)) => script::run(engine, Path::new(path), script_args, color, logs),
     }
 }
 

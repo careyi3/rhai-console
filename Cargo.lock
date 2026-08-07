@@ -384,7 +384,7 @@ dependencies = [
 
 [[package]]
 name = "rhai-console"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "rhai",
  "rustyline",

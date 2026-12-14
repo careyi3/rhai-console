@@ -8,7 +8,7 @@ You can find an example here [rhai-ops](https://github.com/careyi3/rhai-ops): a 
 
 You can find the [crates.io listing here](https://crates.io/crates/rhai-console).
 
-![CI](https://github.com/careyi3/rhai-console/actions/workflows/test.yml/badge.svg)
+![CI](https://github.com/rhaiscript/rhai-console/actions/workflows/test.yml/badge.svg)
 [![Crates.io](https://img.shields.io/crates/v/rhai-console.svg)](https://crates.io/crates/rhai-console)
 [![Crates.io](https://img.shields.io/crates/d/rhai-console.svg)](https://crates.io/crates/rhai-console)
 

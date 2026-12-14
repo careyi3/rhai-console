@@ -15,6 +15,18 @@ lint:
 test:
     cargo test
 
+# Check dependencies against the RustSec advisory database
+audit:
+    cargo audit
+
+# Run the same checks as CI, without modifying files
+ci:
+    cargo fmt --all --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+    cargo audit
+
 # Run the interactive demo REPL
 demo:
     cargo run --example demo

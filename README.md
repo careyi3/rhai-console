@@ -12,6 +12,8 @@ You can find the [crates.io listing here](https://crates.io/crates/rhai-console)
 [![Crates.io](https://img.shields.io/crates/v/rhai-console.svg)](https://crates.io/crates/rhai-console)
 [![Crates.io](https://img.shields.io/crates/d/rhai-console.svg)](https://crates.io/crates/rhai-console)
 
+![The rhai-console REPL calling registered module functions](docs/screenshots/repl.png)
+
 ## Features
 
 - Interactive REPL with multi-line input and history
@@ -73,6 +75,10 @@ $ my-app-repl
  
 ```
 
+Tab completes module namespaces, functions (with their signatures), and variables in scope:
+
+![Tab completion listing the functions in the math module with their signatures](docs/screenshots/completion.png)
+
 Pass a path to run a script instead:
 
 ```bash
@@ -90,6 +96,10 @@ $ my-app-repl scripts/place_order.rhai ANV-001 5
 The script sees `args[0] == "ANV-001"` and `args[1] == "5"`.
 
 By convention, commit `.rhai` files to a `scripts/` dir in your repo. They will have access to the same modules as the REPL.
+
+When a script fails, the error comes with a traceback through each function call, pointing at the source line:
+
+![A script run that fails with a traceback through validate() and checkout()](docs/screenshots/traceback.png)
 
 ## Logs
 
@@ -111,6 +121,8 @@ Console::new(services)
 ```
 
 This adds no dependency to rhai-console, so anything that writes to an `io::Write` works the same way. In the REPL, lines print above the prompt, so logs arriving mid-command never disturb what you are typing; during script runs they go to stderr.
+
+![Application logs printed above the prompt, then switched to debug level with :log debug](docs/screenshots/logs.png)
 
 | Command        | What it does                                                        |
 | -------------- | ------------------------------------------------------------------- |
@@ -164,6 +176,7 @@ Common recipes:
 | `just lint`  | Format code, then run clippy (warnings denied) |
 | `just test`  | Run the test suite (`cargo test`)             |
 | `just demo`  | Run the interactive demo REPL                 |
+| `just screenshots` | Regenerate the README screenshots (needs [`vhs`](https://github.com/charmbracelet/vhs)) |
 
 You don't need `just` installed; every recipe is a thin wrapper over a `cargo` command you can run directly.
 
@@ -176,5 +189,16 @@ $ just demo
 # or:
 $ cargo run --example demo
 ```
+
+To try the script runner, there's a small script in [`examples/scripts/checkout.rhai`](examples/scripts/checkout.rhai). Pass it a negative quantity to see a traceback:
+
+```bash
+$ cargo run --example demo -- examples/scripts/checkout.rhai 3
+$ cargo run --example demo -- examples/scripts/checkout.rhai -2
+```
+
+### Screenshots
+
+The README screenshots are generated from the demo with [VHS](https://github.com/charmbracelet/vhs). Each one has a `.tape` script in [`docs/screenshots/`](docs/screenshots/). After changing the console's output, regenerate them all with `just screenshots`.
 
 Examples are dev-only: they are never compiled into the published crate or into downstream consumers' builds.

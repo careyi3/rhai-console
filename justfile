@@ -30,3 +30,11 @@ ci:
 # Run the interactive demo REPL
 demo:
     cargo run --example demo
+
+# Regenerate the README screenshots (needs vhs: brew install vhs)
+screenshots:
+    cargo build --example demo
+    vhs docs/screenshots/repl.tape
+    vhs docs/screenshots/completion.tape
+    vhs docs/screenshots/traceback.tape
+    vhs docs/screenshots/logs.tape

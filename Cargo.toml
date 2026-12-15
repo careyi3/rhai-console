@@ -8,6 +8,7 @@ repository = "https://github.com/rhaiscript/rhai-console"
 readme = "README.md"
 keywords = ["rhai", "repl", "scripting", "console", "shell"]
 categories = ["command-line-interface", "development-tools"]
+exclude = ["docs/"]
 
 [dependencies]
 rhai = { version = "1.19", features = ["sync", "serde", "metadata"] }
